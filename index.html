@@ -332,6 +332,34 @@
   })();
 
   /* ============================================================
+     树上的五个挂件
+  ============================================================ */
+  const ornaments = [];
+  (function buildOrnaments() {
+    const defs = [
+      { type: 'bell',  t: 0.20, ang: 0.55, size: 68 },
+      { type: 'bow',   t: 0.36, ang: 3.35, size: 62 },
+      { type: 'snow',  t: 0.50, ang: 5.60, size: 58 },
+      { type: 'heart', t: 0.64, ang: 1.95, size: 54 },
+      { type: 'ball',  t: 0.79, ang: 4.30, size: 50 }
+    ];
+    for (let i = 0; i < defs.length; i++) {
+      const d = defs[i];
+      const rad = TREE_R * Math.pow(1 - d.t, 1.05) * 1.00;
+      ornaments.push({
+        isOrn: true,
+        type: d.type,
+        x: Math.cos(d.ang) * rad,
+        y: -TREE_H / 2 + d.t * TREE_H,
+        z: Math.sin(d.ang) * rad,
+        size: d.size,
+        ph: Math.random() * Math.PI * 2,
+        rx: 0, ry: 0, rz: 0, rs: 0, ra: 0, rp: null
+      });
+    }
+  })();
+
+  /* ============================================================
      开树前的粉色光轨（沿金色光环的路径先描个大概）
   ============================================================ */
   const ghostSpiral = [];
@@ -1643,6 +1671,26 @@
       active.push(p);
     }
 
+    /* ---------- 树上的五个挂件 ---------- */
+    const ornVis = smooth(6.4, 7.6, animT);
+    if (ornVis > 0.01) {
+      for (let i = 0; i < ornaments.length; i++) {
+        const p = ornaments[i];
+        const xr = p.x * cosR - p.z * sinR;
+        const zr = p.x * sinR + p.z * cosR;
+        const persp = CAM_Z / (CAM_Z - zr);
+        const sx = cx + xr * baseScale * persp;
+        const sy = cy - p.y * baseScale * persp;
+        if (sx < -140 || sx > W + 140 || sy < -140 || sy > H + 140) continue;
+        const depthF = clamp((zr + TREE_R) / (TREE_R * 2), 0, 1);
+        const tw = 0.85 + 0.15 * Math.sin(animT * 2.2 + p.ph);
+        p.rx = sx; p.ry = sy; p.rz = zr;
+        p.rs = p.size * baseScale * persp * (0.70 + 0.30 * ornVis);
+        p.ra = clamp(ornVis * (0.42 + 0.58 * depthF) * tw, 0, 1);
+        active.push(p);
+      }
+    }
+
     /* ---------- 树干 ---------- */
     const trunkGrow = smooth(5.0, 7.4, animT);
     if (trunkGrow > 0.001) {
@@ -1759,6 +1807,10 @@
 
     for (let i = 0; i < active.length; i++) {
       const p = active[i];
+      if (p.isOrn) {
+        drawOrnament(p, p.rx, p.ry, p.rs, p.ra, animT);
+        continue;
+      }
       const s = p.rs;
       if (p.rspark) {
         const s2 = s * 2.9;
@@ -1788,6 +1840,133 @@
   /* ============================================================
      树顶五角星（淡金白 + 光晕 + 闪烁，位置在标题安全区下方）
   ============================================================ */
+  function drawOrnament(p, sx, sy, s, a, t) {
+    const k = s / 60;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(Math.sin(t * 1.5 + p.ph) * 0.13);
+    ctx.scale(k, k);
+    ctx.globalAlpha = a;
+
+    const gl = ctx.createRadialGradient(0, 0, 0, 0, 0, 52);
+    gl.addColorStop(0, 'rgba(255,236,205,0.30)');
+    gl.addColorStop(1, 'rgba(255,222,180,0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath();
+    ctx.arc(0, 0, 52, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (p.type === 'bell') {
+      ctx.strokeStyle = '#ffe2a2';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, -30, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-17, 15);
+      ctx.quadraticCurveTo(-15, -6, -9.5, -15);
+      ctx.quadraticCurveTo(0, -25, 9.5, -15);
+      ctx.quadraticCurveTo(15, -6, 17, 15);
+      ctx.closePath();
+      const bg = ctx.createLinearGradient(-17, -22, 17, 15);
+      bg.addColorStop(0, '#fff3ca');
+      bg.addColorStop(0.45, '#ffd57a');
+      bg.addColorStop(1, '#dba24a');
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, 15, 17, 4.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#c98e3a';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 19, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffe7ae';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-7, -3, 3, 9, -0.28, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fill();
+    } else if (p.type === 'bow') {
+      ctx.fillStyle = '#ff9dc4';
+      ctx.beginPath();
+      ctx.ellipse(-13, -4, 13, 8.5, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(13, -4, 13, 8.5, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-4, 2);
+      ctx.lineTo(-12, 26);
+      ctx.lineTo(-4, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(4, 2);
+      ctx.lineTo(12, 26);
+      ctx.lineTo(4, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, -4, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd0e2';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-14, -8, 5, 2, -0.35, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fill();
+    } else if (p.type === 'snow') {
+      ctx.strokeStyle = 'rgba(224,242,255,0.95)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.rotate(i * Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -20);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, -12);
+        ctx.lineTo(-5, -17);
+        ctx.moveTo(0, -12);
+        ctx.lineTo(5, -17);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    } else if (p.type === 'heart') {
+      heartPath(ctx, 0, 0, 44);
+      const hg = ctx.createLinearGradient(0, -20, 0, 22);
+      hg.addColorStop(0, '#ffd4e6');
+      hg.addColorStop(1, '#ff8fb8');
+      ctx.fillStyle = hg;
+      ctx.fill();
+    } else {
+      const rg = ctx.createRadialGradient(-6, -8, 1, 0, 0, 22);
+      rg.addColorStop(0, '#fff6d8');
+      rg.addColorStop(0.45, '#ffd98a');
+      rg.addColorStop(1, '#c8903f');
+      ctx.beginPath();
+      ctx.arc(0, 0, 21, 0, Math.PI * 2);
+      ctx.fillStyle = rg;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-7, -9, 5.5, 3.6, -0.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffe2a2';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, -24, 4.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
   function drawHeart() {
     const vis = smooth(FORM_DUR * 0.82, FORM_DUR + 1.5, animT);
     if (vis <= 0.002) return;
