@@ -90,6 +90,30 @@
     letter-spacing:.08em;
     font-size:clamp(9px, 2.3vw, 13px);
   }
+  .bubble{
+    position:fixed;
+    z-index:9;
+    pointer-events:none;
+    padding:7px 13px;
+    border-radius:14px;
+    background:rgba(34,10,24,.62);
+    border:1px solid rgba(255,222,180,.22);
+    color:#f6e9cc;
+    font-family:"Cormorant Garamond","Songti SC","Noto Serif SC",serif;
+    font-size:clamp(11px, 2.9vw, 14px);
+    line-height:1.4;
+    letter-spacing:.05em;
+    white-space:nowrap;
+    transform:translate(-50%,-100%);
+    box-shadow:0 0 18px rgba(255,170,210,.18);
+    animation:bubbleIn 3.4s ease forwards;
+  }
+  @keyframes bubbleIn{
+    0%{opacity:0;transform:translate(-50%,-100%) scale(.92);}
+    10%{opacity:1;transform:translate(-50%,-112%) scale(1);}
+    72%{opacity:1;transform:translate(-50%,-124%) scale(1);}
+    100%{opacity:0;transform:translate(-50%,-140%) scale(.98);}
+  }
   .hint{
     position:absolute;
     left:0; right:0; bottom:3.1vh;
@@ -337,11 +361,13 @@
   const ornaments = [];
   (function buildOrnaments() {
     const defs = [
-      { type: 'bell',  t: 0.20, ang: 0.55, size: 68 },
-      { type: 'bow',   t: 0.36, ang: 3.35, size: 62 },
-      { type: 'snow',  t: 0.50, ang: 5.60, size: 58 },
-      { type: 'heart', t: 0.64, ang: 1.95, size: 54 },
-      { type: 'ball',  t: 0.79, ang: 4.30, size: 50 }
+      { type: 'bell',  t: 0.16, ang: 0.50, size: 68, wish: '铃声响起的夜里，愿有人替你挡住所有寒风。' },
+      { type: 'gift',  t: 0.29, ang: 2.90, size: 58, wish: '愿你拆开的每一个明天，都是惊喜。' },
+      { type: 'bow',   t: 0.41, ang: 5.30, size: 62, wish: '把心愿系成蝴蝶结，等一个对的人来拆。' },
+      { type: 'snow',  t: 0.52, ang: 1.40, size: 58, wish: '每片雪落下时，都在替我说一句想你了。' },
+      { type: 'heart', t: 0.63, ang: 3.80, size: 54, wish: '心这种东西，藏得再好也会从眼睛里跑出来。' },
+      { type: 'star',  t: 0.74, ang: 6.00, size: 50, wish: '所有的光，最后都会找到你。' },
+      { type: 'ball',  t: 0.85, ang: 2.20, size: 46, wish: '把一整年的好运，都装进这颗小球里。' }
     ];
     for (let i = 0; i < defs.length; i++) {
       const d = defs[i];
@@ -353,6 +379,7 @@
         y: -TREE_H / 2 + d.t * TREE_H,
         z: Math.sin(d.ang) * rad,
         size: d.size,
+        wish: d.wish,
         ph: Math.random() * Math.PI * 2,
         rx: 0, ry: 0, rz: 0, rs: 0, ra: 0, rp: null
       });
@@ -942,6 +969,33 @@
   }
 
   /* ============================================================
+     点挂件 → 弹一句祝福
+  ============================================================ */
+  function hitOrnament(x, y) {
+    let best = null, bestD = 1e9;
+    for (let i = 0; i < ornaments.length; i++) {
+      const o = ornaments[i];
+      if (!o.rs || o.rs < 6) continue;
+      const d = Math.sqrt((x - o.rx) * (x - o.rx) + (y - o.ry) * (y - o.ry));
+      const r = Math.max(24, o.rs * 0.62);
+      if (d < r && d < bestD) { best = o; bestD = d; }
+    }
+    return best;
+  }
+
+  function showOrnWish(o) {
+    const d = document.createElement('div');
+    d.className = 'bubble';
+    d.textContent = o.wish;
+    d.style.left = Math.round(o.rx) + 'px';
+    d.style.top = Math.round(o.ry - 18) + 'px';
+    document.body.appendChild(d);
+    setTimeout(function () {
+      if (d.parentNode) d.parentNode.removeChild(d);
+    }, 3500);
+  }
+
+  /* ============================================================
      礼盒开启时飘起的小爱心
   ============================================================ */
   const hearts = [];
@@ -1233,6 +1287,14 @@
       lastMX = e.clientX;
       lastMY = e.clientY;
       return;
+    }
+    // 先看有没有点中挂件
+    if (animT > 6.0) {
+      const hit = hitOrnament(e.clientX, e.clientY);
+      if (hit) {
+        showOrnWish(hit);
+        return;
+      }
     }
     // 树亮起后：点哪炸哪
     if (animT > 1.6) {
@@ -1943,6 +2005,42 @@
       hg.addColorStop(0, '#ffd4e6');
       hg.addColorStop(1, '#ff8fb8');
       ctx.fillStyle = hg;
+      ctx.fill();
+    } else if (p.type === 'gift') {
+      const gw = 30, gh = 24;
+      ctx.fillStyle = '#ff9dc4';
+      ctx.fillRect(-gw / 2, -gh / 2 + 4, gw, gh);
+      ctx.beginPath();
+      ctx.moveTo(-gw / 2, -gh / 2 + 4);
+      ctx.lineTo(-gw / 2 + 5, -gh / 2 - 3);
+      ctx.lineTo(gw / 2 + 5, -gh / 2 - 3);
+      ctx.lineTo(gw / 2, -gh / 2 + 4);
+      ctx.closePath();
+      ctx.fillStyle = '#ffc0da';
+      ctx.fill();
+      ctx.fillStyle = '#ffe3ab';
+      ctx.fillRect(-3, -gh / 2 + 4, 6, gh);
+      ctx.fillRect(-gw / 2, -gh / 2 + 12, gw, 5);
+      ctx.beginPath();
+      ctx.ellipse(-6, -gh / 2 - 6, 7, 4.5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(6, -gh / 2 - 6, 7, 4.5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.type === 'star') {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        const rr = (i % 2 === 0) ? 22 : 9;
+        const px = Math.cos(a) * rr;
+        const py = Math.sin(a) * rr;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      const sg = ctx.createLinearGradient(0, -22, 0, 22);
+      sg.addColorStop(0, '#fff8da');
+      sg.addColorStop(1, '#f2c768');
+      ctx.fillStyle = sg;
       ctx.fill();
     } else {
       const rg = ctx.createRadialGradient(-6, -8, 1, 0, 0, 22);
