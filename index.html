@@ -77,6 +77,9 @@
     overflow:visible;
   }
   /* 树亮起后的长祝福：横排，从树中上部起笔 */
+  .wish span{
+    transition:opacity .32s ease;
+  }
   .wish.horizontal{
     writing-mode:horizontal-tb;
     text-orientation:initial;
@@ -153,6 +156,8 @@
   const WISH_B = '愿圣诞树上的每一束光，都照亮你前行的路；愿冬夜里的每一片雪，都带着温柔的祝福落在你肩头。愿你所求皆如愿，所行皆坦途，所遇皆温柔。平安夜安暖，圣诞节欢喜。';
   let wishText = WISH_A;
   let wishHorizontal = false;
+  let wishChars = [];
+  let wishShown = 0;
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp  = (a, b, t) => a + (b - a) * t;
@@ -1054,6 +1059,35 @@
   }
 
   /* ============================================================
+     第二段祝福：逐字浮现（跟着光轨的节奏）
+  ============================================================ */
+  function buildWishChars(text) {
+    if (!wishEl) return;
+    wishEl.textContent = '';
+    wishChars = [];
+    wishShown = 0;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < text.length; i++) {
+      const sp = document.createElement('span');
+      sp.textContent = text[i];
+      sp.style.opacity = '0';
+      frag.appendChild(sp);
+      wishChars.push(sp);
+    }
+    wishEl.appendChild(frag);
+  }
+
+  function updateWishReveal() {
+    if (!wishChars.length || wishShown >= wishChars.length) return;
+    const rp = smooth(0.30, 1.55, animT);   // 与光轨描边同一进度
+    const idx = Math.floor(rp * wishChars.length);
+    while (wishShown < idx) {
+      wishChars[wishShown].style.opacity = '1';
+      wishShown++;
+    }
+  }
+
+  /* ============================================================
      竖排祝福：按可用高度均分列数
   ============================================================ */
   function applyWish(text) {
@@ -1221,16 +1255,17 @@
   function update(dt) {
     if (state === 'open') animT += dt;
 
-    // 圣诞树成形、光环开始缠绕后，文字重新浮现（换成第二段祝福）
-    if (state === 'open' && !textBack && animT > 7.6) {
+    // 光轨开始描出时，文字跟着回来；逐字节奏与光轨同步
+    if (state === 'open' && !textBack && animT > 0.30) {
       textBack = true;
       wishText = WISH_B;
       wishHorizontal = true;
       wishEl.classList.add('horizontal');
-      wishEl.textContent = WISH_B;
+      buildWishChars(WISH_B);
       layout();                       // 横排后重新定位
       uiEl.classList.remove('hidden');
     }
+    updateWishReveal();
 
     mouseRot += (mouseTarget - mouseRot) * Math.min(1, dt * 3.5);
 
