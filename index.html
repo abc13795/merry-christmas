@@ -80,6 +80,7 @@
   .wish span{
     transition:opacity .32s ease;
   }
+  .wish.hide{ display:none; }
   .wish.horizontal{
     writing-mode:horizontal-tb;
     text-orientation:initial;
@@ -200,6 +201,7 @@
   let wishChars = [];
   let wishShown = 0;
   let snowmanHit = null;
+  const SHOW_WISH_B = false;   // 临时屏蔽第二段祝福，改回 true 即可恢复
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp  = (a, b, t) => a + (b - a) * t;
@@ -1434,11 +1436,15 @@
     // 树成形、金色光带开始绕树时，文字跟着回来；逐字节奏与光带同步
     if (state === 'open' && !textBack && animT > SPIRAL_START) {
       textBack = true;
-      wishText = WISH_B;
-      wishHorizontal = true;
-      wishEl.classList.add('horizontal');
-      buildWishChars(WISH_B);
-      layout();                       // 横排后重新定位
+      if (SHOW_WISH_B) {
+        wishText = WISH_B;
+        wishHorizontal = true;
+        wishEl.classList.add('horizontal');
+        buildWishChars(WISH_B);
+      } else {
+        wishEl.classList.add('hide');   // 屏蔽时整块隐藏，代码保留
+      }
+      layout();
       uiEl.classList.remove('hidden');
     }
     updateWishReveal();
