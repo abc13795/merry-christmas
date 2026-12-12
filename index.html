@@ -1372,7 +1372,7 @@
       return;
     }
     // 先看有没有点到雪人
-    if (animT > 12.0 && hitSnowman(e.clientX, e.clientY)) {
+    if (animT > 60 && hitSnowman(e.clientX, e.clientY)) {
       showSnowmanLine();
       return;
     }
@@ -1661,7 +1661,7 @@
   }
 
   function drawSnowman() {
-    const k = smooth(12, 24, animT);
+    const k = smooth(60, 90, animT);
     if (k <= 0.005) { snowmanHit = null; return; }
     const x = W * 0.10;
     const baseY = groundY - 24;
