@@ -1063,13 +1063,12 @@
   }
 
   function spawnEggMeteor() {
-    const dir = Math.random() < 0.5 ? 1 : -1;
-    const ang = rnd(0.55, 0.88);
+    const ang = rnd(0.55, 0.88);        // 固定从左往右
     const sp = rnd(720, 1150);
     meteors.push({
-      x: dir > 0 ? rnd(-140, W * 0.72) : rnd(W * 0.28, W + 140),
-      y: rnd(-280, -100),
-      vx: Math.cos(ang) * sp * dir,
+      x: rnd(-200, W * 0.55),
+      y: rnd(-300, -100),
+      vx: Math.cos(ang) * sp,
       vy: Math.sin(ang) * sp,
       len: rnd(180, 320),
       w: rnd(2.4, 4.8),
