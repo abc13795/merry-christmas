@@ -81,6 +81,7 @@
     transition:opacity .32s ease;
   }
   .wish.hide{ display:none; }
+  .wish.hide-egg{ opacity:0; transition:opacity .9s ease; }
   .wish.horizontal{
     writing-mode:horizontal-tb;
     text-orientation:initial;
@@ -212,6 +213,8 @@
   let eggK = 0;
   const eggHearts = [];
   const eggStars = [];
+  let eggMeteorSpawned = 0;
+  let wishHiddenByEgg = false;
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp  = (a, b, t) => a + (b - a) * t;
@@ -1029,6 +1032,7 @@
   ============================================================ */
   function startEgg() {
     eggStart = animT;
+    eggMeteorSpawned = 0;
     eggHearts.length = 0;
     eggStars.length = 0;
     const hx = cx;
@@ -1058,19 +1062,63 @@
     }
   }
 
+  function spawnEggMeteor() {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const ang = rnd(0.55, 0.88);
+    const sp = rnd(720, 1150);
+    meteors.push({
+      x: dir > 0 ? rnd(-140, W * 0.72) : rnd(W * 0.28, W + 140),
+      y: rnd(-280, -100),
+      vx: Math.cos(ang) * sp * dir,
+      vy: Math.sin(ang) * sp,
+      len: rnd(180, 320),
+      w: rnd(2.4, 4.8),
+      age: 0
+    });
+  }
+
   function updateEgg(dt) {
-    if (heartTaps > 0 && animT - heartTapAt > 2.6) heartTaps = 0;
+    if (heartTaps > 0 && animT - heartTapAt > 3.0) heartTaps = 0;
     heartPulse *= Math.pow(0.015, dt);
 
-    if (eggStart < 0) { eggK = 0; return; }
+    if (eggStart < 0) {
+      eggK = 0;
+      if (wishHiddenByEgg) {
+        wishHiddenByEgg = false;
+        wishEl.classList.remove('hide-egg');
+      }
+      return;
+    }
     const t = animT - eggStart;
-    if (t < 0 || t > EGG_DUR) { eggStart = -1; eggK = 0; return; }
+    if (t < 0 || t > EGG_DUR) {
+      eggStart = -1;
+      eggK = 0;
+      if (wishHiddenByEgg) {
+        wishHiddenByEgg = false;
+        wishEl.classList.remove('hide-egg');
+      }
+      return;
+    }
 
     // 开头 1.2 秒渐入，最后 1.5 秒渐出
     let k = 1;
     if (t < 1.2) k = t / 1.2;
     else if (t > EGG_DUR - 1.5) k = (EGG_DUR - t) / 1.5;
     eggK = clamp(k, 0, 1);
+
+    // 彩蛋期间文字暂时隐去
+    const hideWish = eggK > 0.03;
+    if (hideWish !== wishHiddenByEgg) {
+      wishHiddenByEgg = hideWish;
+      wishEl.classList.toggle('hide-egg', hideWish);
+    }
+
+    // 流星雨
+    const want = Math.floor(t / 0.5);
+    while (eggMeteorSpawned < want) {
+      eggMeteorSpawned++;
+      spawnEggMeteor();
+    }
 
     for (let i = 0; i < eggHearts.length; i++) {
       const h = eggHearts[i];
@@ -1082,11 +1130,15 @@
 
   function drawEggBg() {
     if (eggK <= 0.005) return;
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.9);
-    g.addColorStop(0.00, 'rgba(150,42,92,' + (0.32 * eggK) + ')');
-    g.addColorStop(0.52, 'rgba(84,16,52,' + (0.17 * eggK) + ')');
-    g.addColorStop(1.00, 'rgba(30,0,20,0)');
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.95);
+    g.addColorStop(0.00, 'rgba(168,50,105,' + (0.42 * eggK) + ')');
+    g.addColorStop(0.48, 'rgba(96,20,62,' + (0.22 * eggK) + ')');
+    g.addColorStop(1.00, 'rgba(34,0,24,0)');
     ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // 整体玫瑰色薄纱
+    ctx.fillStyle = 'rgba(255,120,180,' + (0.055 * eggK) + ')';
     ctx.fillRect(0, 0, W, H);
 
     for (let i = 0; i < eggStars.length; i++) {
