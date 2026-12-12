@@ -1079,7 +1079,7 @@
 
   function updateWishReveal() {
     if (!wishChars.length || wishShown >= wishChars.length) return;
-    const rp = smooth(0.30, 1.55, animT);   // 与光轨描边同一进度
+    const rp = smooth(SPIRAL_START, SPIRAL_START + SPIRAL_DUR, animT);  // 与绕树光带同步
     const idx = Math.floor(rp * wishChars.length);
     while (wishShown < idx) {
       wishChars[wishShown].style.opacity = '1';
@@ -1255,8 +1255,8 @@
   function update(dt) {
     if (state === 'open') animT += dt;
 
-    // 光轨开始描出时，文字跟着回来；逐字节奏与光轨同步
-    if (state === 'open' && !textBack && animT > 0.30) {
+    // 树成形、金色光带开始绕树时，文字跟着回来；逐字节奏与光带同步
+    if (state === 'open' && !textBack && animT > SPIRAL_START) {
       textBack = true;
       wishText = WISH_B;
       wishHorizontal = true;
