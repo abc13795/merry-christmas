@@ -182,6 +182,7 @@
   let wishHorizontal = false;
   let wishChars = [];
   let wishShown = 0;
+  let snowmanHit = null;
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp  = (a, b, t) => a + (b - a) * t;
@@ -995,6 +996,42 @@
   }
 
   /* ============================================================
+     雪人的对话
+  ============================================================ */
+  const SNOWMAN_LINES = [
+    '嗨，我是小雪。这棵树，是我陪你一起看的。',
+    '许个愿吧，我替你记着，不会化的那种。',
+    '树上每颗星星，都是有人偷偷许过的愿。',
+    '你别一直盯着我看呀，再看我就害羞了。',
+    '雪人不怕冷，只怕你明年不来了。',
+    '圣诞快乐——这句话，我想当面说很久了。'
+  ];
+  let snowLineIdx = 0;
+
+  function hitSnowman(px, py) {
+    if (!snowmanHit) return false;
+    const dx = (px - snowmanHit.x) / snowmanHit.rx;
+    const dy = (py - snowmanHit.y) / snowmanHit.ry;
+    return dx * dx + dy * dy <= 1;
+  }
+
+  function showSnowmanLine() {
+    if (!snowmanHit) return;
+    const txt = SNOWMAN_LINES[snowLineIdx % SNOWMAN_LINES.length];
+    snowLineIdx++;
+    const d = document.createElement('div');
+    d.className = 'bubble';
+    d.textContent = txt;
+    d.style.left = Math.max(118, Math.round(snowmanHit.x + 34)) + 'px';
+    d.style.top = Math.round(snowmanHit.y - snowmanHit.ry - 6) + 'px';
+    d.style.animationDuration = '4.4s';
+    document.body.appendChild(d);
+    setTimeout(function () {
+      if (d.parentNode) d.parentNode.removeChild(d);
+    }, 4500);
+  }
+
+  /* ============================================================
      点挂件 → 弹一句祝福
   ============================================================ */
   function hitOrnament(x, y) {
@@ -1315,7 +1352,12 @@
       lastMY = e.clientY;
       return;
     }
-    // 先看有没有点中挂件
+    // 先看有没有点到雪人
+    if (animT > 12.0 && hitSnowman(e.clientX, e.clientY)) {
+      showSnowmanLine();
+      return;
+    }
+    // 再看挂件
     if (animT > 6.0) {
       const hit = hitOrnament(e.clientX, e.clientY);
       if (hit) {
@@ -1597,11 +1639,13 @@
 
   function drawSnowman() {
     const k = smooth(12, 24, animT);
-    if (k <= 0.005) return;
+    if (k <= 0.005) { snowmanHit = null; return; }
     const x = W * 0.10;
     const baseY = groundY - 24;
     const scl = clamp(H / 800, 0.72, 1.3) * 0.72;
     const sc = (0.20 + 0.80 * k) * scl;
+
+    snowmanHit = { x: x, y: baseY - 76 * sc, rx: 64 * sc, ry: 100 * sc };
 
     ctx.save();
     ctx.globalCompositeOperation = 'source-over';
