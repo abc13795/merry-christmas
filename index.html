@@ -201,7 +201,7 @@
   let wishChars = [];
   let wishShown = 0;
   let snowmanHit = null;
-  const SHOW_WISH_B = false;   // 临时屏蔽第二段祝福，改回 true 即可恢复
+  const SHOW_WISH_B = true;    // 第二段祝福开关
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const lerp  = (a, b, t) => a + (b - a) * t;
